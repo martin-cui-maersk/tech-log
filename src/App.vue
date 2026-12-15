@@ -93,12 +93,19 @@
                 :key="doc.slug"
                 :to="'/docs/' + doc.slug"
                 class="sidebar-link"
-                exact
+                exact-path
               >{{ doc.navTitle }}</router-link>
             </div>
           </div>
         </div>
       </aside>
+      <!-- 窄屏下侧边栏是浮层，加一层遮罩：点空白处收起 -->
+      <div
+        v-if="showSidebar && sidebarOpen && isNarrow"
+        class="sidebar-mask"
+        aria-hidden="true"
+        @click="setSidebar(false)"
+      ></div>
       <main class="content">
         <router-view/>
       </main>
@@ -173,7 +180,9 @@ export default {
       // 往下滚超过一定距离后才显示"回到顶部"
       showBackToTop: false,
       // 'light' | 'dark'
-      theme: 'light'
+      theme: 'light',
+      // 窄屏（<= 1080px）时侧边栏是浮层，需要遮罩和"点外部关闭"
+      isNarrow: window.innerWidth <= 1080
     }
   },
   created () {
@@ -184,7 +193,10 @@ export default {
   },
   mounted () {
     window.addEventListener('scroll', this.handleScroll, { passive: true })
+    window.addEventListener('resize', this.handleResize, { passive: true })
+    document.addEventListener('keydown', this.handleKeydown)
     this.handleScroll() // 刷新后浏览器可能已经恢复滚动位置
+    this.scrollSidebarToActive()
     // 用户没手动选过主题时，跟随系统切换
     this.stopThemeWatch = watchSystemTheme(() => {
       if (!readStoredTheme()) {
@@ -195,6 +207,8 @@ export default {
   },
   beforeDestroy () {
     window.removeEventListener('scroll', this.handleScroll, { passive: true })
+    window.removeEventListener('resize', this.handleResize, { passive: true })
+    document.removeEventListener('keydown', this.handleKeydown)
     if (this.stopThemeWatch) {
       this.stopThemeWatch()
     }
@@ -208,12 +222,44 @@ export default {
   watch: {
     // 窄屏时侧边栏是浮层，点了文档就自动收起，避免挡住正文
     $route () {
-      if (this.sidebarOpen && window.innerWidth <= 1080) {
+      if (this.sidebarOpen && this.isNarrow) {
         this.setSidebar(false)
       }
+      this.scrollSidebarToActive()
     }
   },
   methods: {
+    // 进入靠后分类的文档时，把侧边栏当前项滚到可视区中间，避免看不到高亮位置
+    scrollSidebarToActive () {
+      this.$nextTick(() => {
+        const sidebar = document.getElementById('app-sidebar')
+        if (!sidebar) {
+          return
+        }
+        const active = sidebar.querySelector('.sidebar-link.router-link-active')
+        if (!active) {
+          return
+        }
+        const sbRect = sidebar.getBoundingClientRect()
+        const rect = active.getBoundingClientRect()
+        if (rect.height === 0) {
+          return
+        }
+        if (rect.top < sbRect.top || rect.bottom > sbRect.bottom) {
+          const target = sidebar.scrollTop + (rect.top - sbRect.top) - (sbRect.height - rect.height) / 2
+          sidebar.scrollTop = target > 0 ? target : 0
+        }
+      })
+    },
+    handleResize () {
+      this.isNarrow = window.innerWidth <= 1080
+    },
+    // 窄屏侧边栏浮层打开时，按 Esc 收起
+    handleKeydown (event) {
+      if (event.key === 'Escape' && this.isNarrow && this.sidebarOpen) {
+        this.setSidebar(false)
+      }
+    },
     handleScroll () {
       const top = window.pageYOffset || document.documentElement.scrollTop || 0
       const visible = top > BACK_TO_TOP_OFFSET
@@ -283,15 +329,25 @@ export default {
   --theme-color-softer: rgba(62, 175, 124, 0.06);
   --sidebar-bg: #fafbfc;
   --sidebar-text: #374151;
-  --sidebar-text-active: #23885a;
+  --sidebar-text-active: #1a754b;
   --sidebar-border: #e8eaed;
   --content-bg: #ffffff;
   --content-text: #24292f;
   --content-text-light: #656d76;
   --heading-text: #1f2328;
-  --link-color: #23885a;
+  --link-color: #1a754b;
   --code-bg: #f2f4f7;
   --code-inline-color: #cf4a0a;
+  /* 代码高亮 token 颜色（浅色） */
+  --code-comment: #6e7781;
+  --code-keyword: #cf222e;
+  --code-string: #0a3069;
+  --code-number: #0550ae;
+  --code-function: #8250df;
+  --code-variable: #953800;
+  --code-type: #953800;
+  --code-meta: #116329;
+  --code-tag: #116329;
   --surface-2: #f6f8fa;
   --surface-3: #fafbfc;
   --hover-bg: #f2f4f7;
@@ -322,6 +378,16 @@ html[data-theme='dark'] {
   --link-color: #56cf98;
   --code-bg: #262d36;
   --code-inline-color: #ffa657;
+  /* 代码高亮 token 颜色（深色） */
+  --code-comment: #8b949e;
+  --code-keyword: #ff7b72;
+  --code-string: #a5d6ff;
+  --code-number: #79c0ff;
+  --code-function: #d2a8ff;
+  --code-variable: #ffa657;
+  --code-type: #ffa657;
+  --code-meta: #7ee787;
+  --code-tag: #7ee787;
   --surface-2: #222831;
   --surface-3: #1f252d;
   --hover-bg: #262d36;
@@ -396,7 +462,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  max-width: 1280px;
+  /* 与首页内容区（1040px）对齐，宽屏下不再出现三条不同的左右边界 */
+  max-width: 1040px;
   margin: 0 auto;
   padding: 0 24px;
   height: 100%;
@@ -422,28 +489,25 @@ body {
   align-items: center;
   gap: 5px;
   height: 34px;
-  padding: 0 11px;
+  padding: 0 10px;
   flex: none;
   font-size: 14px;
   font-weight: 500;
   color: var(--content-text);
   text-decoration: none;
   background-color: transparent;
-  border: 1px solid var(--border-color);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-sm);
-  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s;
 }
 
 .nav-home:hover {
   color: var(--link-color);
   background-color: var(--hover-bg);
-  border-color: var(--theme-color);
 }
 
 .nav-home.router-link-active {
   color: var(--link-color);
-  border-color: var(--theme-color);
   background-color: var(--theme-color-softer);
 }
 
@@ -585,9 +649,8 @@ body {
   text-decoration: none;
   padding: 6px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-sm);
-  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+  border: 1px solid transparent;
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s;
 }
 
 .github-icon {
@@ -597,7 +660,6 @@ body {
 .edit-on-github:hover {
   color: var(--link-color);
   background-color: var(--hover-bg);
-  border-color: var(--theme-color);
 }
 
 .layout {
@@ -614,6 +676,8 @@ body {
   left: 0;
   bottom: 0;
   width: 280px;
+  /* 高于窄屏遮罩(91)，低于顶栏(100) */
+  z-index: 95;
   background-color: var(--sidebar-bg);
   border-right: 1px solid var(--sidebar-border);
   overflow-y: auto;
@@ -623,6 +687,27 @@ body {
   /* 收起时整条侧边栏滑出屏幕，同时隐藏起来，避免键盘 Tab 还能聚焦到不可见的链接 */
   transition: transform 0.25s ease, visibility 0.25s ease,
     background-color 0.25s ease, border-color 0.25s ease;
+}
+
+/* 窄屏侧边栏浮层的遮罩：点空白处收起 */
+.sidebar-mask {
+  position: fixed;
+  top: 60px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 91;
+  background-color: rgba(16, 24, 40, 0.4);
+  animation: sidebarMaskIn 0.2s ease;
+}
+
+@keyframes sidebarMaskIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .sidebar::-webkit-scrollbar {
@@ -662,8 +747,7 @@ body {
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
   text-align: left;
   color: var(--content-text-light);
   background: none;
@@ -826,6 +910,16 @@ body {
 
   .sidebar {
     box-shadow: var(--shadow-md);
+  }
+
+  /* 触屏下把链接点按区域加高（约 44px），并让滚动条常显，提示列表还能往下滚 */
+  .sidebar-link {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+
+  .sidebar::-webkit-scrollbar-thumb {
+    background-color: var(--border-color);
   }
 
   .back-to-top {

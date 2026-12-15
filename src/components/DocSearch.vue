@@ -45,7 +45,7 @@
       <kbd v-else-if="!query" class="search-kbd">/</kbd>
     </div>
 
-    <div v-if="open && query" class="search-panel">
+    <div v-if="open && query" ref="panel" class="search-panel">
       <p v-if="indexLoading" class="search-empty">正在准备搜索索引…</p>
       <p v-else-if="!results.length" class="search-empty">
         没有找到「{{ query }}」相关的内容
@@ -197,6 +197,27 @@ export default {
       } else {
         this.activeIndex = next
       }
+      this.scrollActiveIntoView()
+    },
+    // 键盘上下选择时，保证当前项留在结果面板的可视区域内
+    scrollActiveIntoView () {
+      this.$nextTick(() => {
+        const panel = this.$refs.panel
+        if (!panel) {
+          return
+        }
+        const active = panel.querySelector('.search-result.is-active')
+        if (!active) {
+          return
+        }
+        const top = active.offsetTop
+        const bottom = top + active.offsetHeight
+        if (top < panel.scrollTop) {
+          panel.scrollTop = top
+        } else if (bottom > panel.scrollTop + panel.clientHeight) {
+          panel.scrollTop = bottom - panel.clientHeight
+        }
+      })
     },
     goActive () {
       const result = this.results[this.activeIndex]
@@ -346,6 +367,11 @@ export default {
   list-style: none;
   padding: 6px;
   margin: 0;
+}
+
+/* 结果项之间加细分隔线，移动端整屏列表时条目边界更清楚 */
+.search-list li + li {
+  border-top: 1px solid var(--border-color);
 }
 
 .search-result {

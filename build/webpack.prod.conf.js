@@ -41,7 +41,10 @@ const webpackConfig = merge(baseWebpackConfig, {
         }
       },
       sourceMap: config.build.productionSourceMap,
-      parallel: true
+      parallel: true,
+      // highlight.js 的模块结构会触发 uglify-es 3.x 的内部错误（sym.definition is not a function）。
+      // 它是按需加载的独立 chunk，跳过压缩不影响首屏与功能。
+      exclude: /highlight\./i
     }),
     // extract css into its own file
     new ExtractTextPlugin({

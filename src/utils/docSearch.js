@@ -47,6 +47,11 @@ function countOccurrences (text, term) {
   return count
 }
 
+function sameTitle (a, b) {
+  const norm = text => String(text).replace(/[`*_~]/g, '').replace(/\s+/g, '').toLowerCase()
+  return norm(a) === norm(b)
+}
+
 function makeItem (doc, heading, anchor, text) {
   return {
     slug: doc.slug,
@@ -88,7 +93,9 @@ function buildIndex (loaded, md) {
     marks.forEach((mark, index) => {
       const end = index + 1 < marks.length ? marks[index + 1].start : html.length
       const body = normalize(stripTags(html.slice(mark.end, end)))
-      items.push(makeItem(meta, mark.heading, headingId(mark.heading), body))
+      // h1 小节通常与文档标题相同，结果里再显示一遍小节名会重复
+      const heading = sameTitle(mark.heading, meta.title) ? '' : mark.heading
+      items.push(makeItem(meta, heading, headingId(mark.heading), body))
     })
   })
   return items

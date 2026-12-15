@@ -14,6 +14,7 @@
     "build": "node build/build.js && cp docs/index.html docs/404.html"
   },
   "dependencies": {
+    "highlight.js": "^10.7.3",
     "markdown-it": "^12.3.2",
     "raw-loader": "^0.5.1",
     "vue": "^2.5.2",

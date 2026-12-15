@@ -67,6 +67,11 @@ module.exports = function docBodyLoader (source) {
     '      } catch (err) {',
     '        reject(err);',
     '      }',
+    // 注意 webpack 3 的参数顺序是 (deps, callback, errorCallback, chunkName)：
+    // errorCallback 不传的话，chunk 加载失败会被 webpack 内部吞掉，外层 Promise 永远
+    // pending，页面会一直停在"正在加载文档…"，而不是进入错误态
+    '    }, function (err) {',
+    '      reject(err);',
     '    }, ' + JSON.stringify(chunkName) + ');',
     '  });',
     '};',

@@ -6,11 +6,22 @@
       <span class="doc-loading-dot"></span>
       <span class="doc-loading-text">正在加载文档…</span>
     </div>
+    <div v-else-if="loadError" class="doc-missing" role="alert">
+      <h1>文档加载失败</h1>
+      <p>加载「{{ docName }}」时出错，请检查网络后重试。</p>
+      <p>
+        <button type="button" class="doc-retry" @click="loadContent">重新加载</button>
+        <router-link to="/">返回首页查看全部文档</router-link>
+      </p>
+    </div>
     <MarkdownViewer v-else-if="content !== null" :content="content" @rendered="scrollToHash" />
     <div v-else class="doc-missing">
       <h1>文档未找到</h1>
       <p>没有找到名为 <code>{{ docName }}</code> 的文档，请检查链接是否正确。</p>
-      <p><router-link to="/">返回首页查看全部文档</router-link></p>
+      <p>
+        <button type="button" class="doc-retry" @click="openSearch">搜索文档</button>
+        <router-link to="/">返回首页查看全部文档</router-link>
+      </p>
     </div>
   </div>
 </template>
@@ -29,7 +40,9 @@ export default {
     return {
       // 正文是按需加载的：null 表示"还没拿到或不存在"
       content: null,
-      loading: false
+      loading: false,
+      // 加载正文的请求失败（网络/资源错误），与"文档不存在"区分开
+      loadError: false
     }
   },
   computed: {
@@ -47,6 +60,18 @@ export default {
     }
   },
   methods: {
+    // 顶栏搜索框始终存在：窄屏先点开搜索图标，桌面端直接聚焦输入框
+    openSearch () {
+      const iconButton = document.querySelector('.search-icon-button')
+      if (iconButton) {
+        iconButton.click()
+        return
+      }
+      const input = document.querySelector('.search-input')
+      if (input) {
+        input.focus()
+      }
+    },
     /**
      * 深链接带 #锚点时的定位
      *
@@ -67,6 +92,7 @@ export default {
     },
     loadContent () {
       const name = this.docName
+      this.loadError = false
       if (!getDoc(name)) {
         // 文档不存在，直接展示"未找到"
         this.content = null
@@ -88,8 +114,10 @@ export default {
         })
         .catch(() => {
           if (this.docName === name) {
-            this.content = ''
+            // 失败时不能渲染空文档，否则页面看起来像"这篇文档没内容"
+            this.content = null
             this.loading = false
+            this.loadError = true
           }
         })
     }
@@ -147,8 +175,8 @@ export default {
 }
 
 .doc-missing {
-  max-width: 900px;
-  margin: 0 auto;
+  max-width: 820px;
+  margin: 0;
 }
 
 .doc-missing h1 {
@@ -164,6 +192,29 @@ export default {
 .doc-missing a {
   color: var(--link-color);
   text-decoration: none;
+}
+
+.doc-retry {
+  margin-right: 12px;
+  padding: 4px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--link-color);
+  background-color: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.doc-retry:hover {
+  border-color: var(--theme-color);
+  background-color: var(--hover-bg);
+}
+
+.doc-retry:focus-visible {
+  outline: 2px solid var(--theme-color);
+  outline-offset: 2px;
 }
 
 .doc-missing a:hover {

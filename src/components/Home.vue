@@ -50,9 +50,24 @@
         </thead>
         <tbody>
           <tr>
+            <td>v1.4.0</td>
+            <td>2026-12-15</td>
+            <td>新增 SplMinHeap 均衡分配实战文档（商品一键交接案例）</td>
+          </tr>
+          <tr>
+            <td>v1.3.0</td>
+            <td>2026-11-09</td>
+            <td>统一 Git 分支口径为 test → gray → main；新增 PHP Interface 与 match 对比文档；全站结构体检，清理抓取残留与失效锚点</td>
+          </tr>
+          <tr>
+            <td>v1.2.1</td>
+            <td>2026-10-28</td>
+            <td>新增 MySQL 索引与 COUNT 语义、PHP 比较运算与数学函数等实战文档（10-21 ~ 10-28）</td>
+          </tr>
+          <tr>
             <td>v1.2.0</td>
-            <td>2026-10-06</td>
-            <td>新增算法、Redis、Docker、Linux 四篇文档</td>
+            <td>2026-10-07</td>
+            <td>正文按需加载并按分类拆 chunk，首页卡片显示最近更新；新增算法、Redis、Docker、Linux 四篇文档</td>
           </tr>
           <tr>
             <td>v1.1.0</td>
@@ -88,10 +103,24 @@ const CATEGORY_ICONS = {
 }
 const DEFAULT_ICON = '📄'
 const DETAILS_MAX = 56
+const DETAILS_MAX_NAMES = 3
 
 function docDetails (group) {
-  const names = group.docs.map(doc => doc.navTitle).join(' · ')
-  return names.length > DETAILS_MAX ? names.slice(0, DETAILS_MAX).trim() + '…' : names
+  const names = group.docs.map(doc => doc.navTitle)
+  const shown = []
+  let length = 0
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i]
+    const nextLength = shown.length === 0 ? name.length : length + 3 + name.length
+    if (shown.length >= DETAILS_MAX_NAMES || (shown.length > 0 && nextLength > DETAILS_MAX)) {
+      break
+    }
+    shown.push(name)
+    length = nextLength
+  }
+  const rest = names.length - shown.length
+  // 按条目截断而不是按字符截断，避免出现 "Da…" 这种截在单词中间的情况
+  return shown.join(' · ') + (rest > 0 ? ' +' + rest : '')
 }
 
 // 分类里最近一次更新的日期（meta.updated 由构建时的 loader 取 git 提交日期）
@@ -144,7 +173,8 @@ export default {
   position: absolute;
   top: -30px;
   left: 50%;
-  width: 520px;
+  /* 固定 520px 时会在 390px 视口下把页面撑出横向滚动，用 min() 限制在视口内 */
+  width: min(520px, 100vw);
   height: 240px;
   transform: translateX(-50%);
   background: radial-gradient(closest-side, var(--theme-color-soft), transparent 75%);
@@ -282,7 +312,7 @@ export default {
 }
 
 .feature-meta {
-  margin-top: 3px;
+  margin-top: 7px;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--link-color);
