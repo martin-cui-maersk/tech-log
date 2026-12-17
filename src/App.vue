@@ -23,13 +23,6 @@
           <router-link to="/" class="nav-title">技术随笔</router-link>
         </div>
         <div class="nav-actions">
-          <router-link to="/" class="nav-home" exact title="返回首页">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3.5 10.5 L12 3.5 L20.5 10.5" />
-              <path d="M5.5 9.5 V20 H18.5 V9.5" />
-            </svg>
-            <span class="nav-home-text">首页</span>
-          </router-link>
           <DocSearch />
           <button
             type="button"
@@ -50,7 +43,7 @@
           </button>
           <a href="https://github.com/martin-cui-maersk/tech-log" target="_blank" rel="noopener" class="edit-on-github">
             <svg height="16" width="16" viewBox="0 0 16 16" fill="currentColor" class="github-icon"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-            <span class="edit-on-github-text">Edit on GitHub</span>
+            <span class="sr-only">在 GitHub 上编辑</span>
           </a>
         </div>
       </div>
@@ -77,11 +70,12 @@
               :title="isGroupCollapsed(group.name) ? '展开' + group.name : '收起' + group.name"
               @click="toggleGroup(group.name)"
             >
+              <span class="group-icon" aria-hidden="true">{{ categoryIcon(group.name) }}</span>
+              <span class="group-name">{{ group.name }}</span>
+              <span class="group-count">{{ group.docs.length }}</span>
               <svg class="group-arrow" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
                 <path d="M1 3.2 L5 7.2 L9 3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <span class="group-name">{{ group.name }}</span>
-              <span class="group-count">{{ group.docs.length }}</span>
             </button>
             <div
               :id="'sidebar-group-body-' + index"
@@ -129,6 +123,7 @@
 
 <script>
 import { categories } from '@/utils/docRegistry'
+import { categoryIcon } from '@/utils/categoryIcons'
 import DocSearch from '@/components/DocSearch'
 import { resolveTheme, applyTheme, storeTheme, systemTheme, readStoredTheme, watchSystemTheme } from '@/utils/theme'
 
@@ -174,6 +169,7 @@ export default {
   data () {
     return {
       categories: categories,
+      categoryIcon: categoryIcon,
       sidebarOpen: true,
       // 被折叠起来的分类名，例如 ['MySQL', 'Hyperf']
       collapsedGroups: [],
@@ -483,39 +479,6 @@ body {
   flex: none;
 }
 
-/* 导航栏上的"首页"按钮 */
-.nav-home {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 10px;
-  flex: none;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--content-text);
-  text-decoration: none;
-  background-color: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  transition: color 0.2s, background-color 0.2s, border-color 0.2s;
-}
-
-.nav-home:hover {
-  color: var(--link-color);
-  background-color: var(--hover-bg);
-}
-
-.nav-home.router-link-active {
-  color: var(--link-color);
-  background-color: var(--theme-color-softer);
-}
-
-.nav-home:focus-visible {
-  outline: 2px solid var(--theme-color);
-  outline-offset: 2px;
-}
-
 /* 主题切换按钮 */
 .theme-toggle {
   display: inline-flex;
@@ -643,11 +606,12 @@ body {
 .edit-on-github {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
   color: var(--content-text);
   text-decoration: none;
-  padding: 6px 12px;
+  padding: 0;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   transition: color 0.2s, background-color 0.2s, border-color 0.2s;
@@ -771,11 +735,22 @@ body {
   color: var(--link-color);
 }
 
+/* 分类图标（与首页卡片共用同一套映射） */
+.group-icon {
+  flex: none;
+  width: 18px;
+  font-size: 14px;
+  line-height: 1;
+  text-align: center;
+}
+
 .group-arrow {
   flex: none;
+  opacity: 0.6;
   transition: transform 0.2s ease;
 }
 
+/* 展开时朝下，折叠时朝右（与 JavaGuide 一致） */
 .sidebar-group-title.is-collapsed .group-arrow {
   transform: rotate(-90deg);
 }
@@ -940,21 +915,8 @@ body {
     font-size: 17px;
   }
 
-  .edit-on-github-text {
-    display: none;
-  }
-
   .edit-on-github {
     padding: 6px 9px;
-  }
-
-  /* 首页按钮同样只留图标 */
-  .nav-home-text {
-    display: none;
-  }
-
-  .nav-home {
-    padding: 0 9px;
   }
 }
 </style>

@@ -87,24 +87,8 @@
 
 <script>
 import { docs, categories } from '@/utils/docRegistry'
+import { categoryIcon } from '@/utils/categoryIcons'
 
-// 分类图标（拿不到就显示默认图标，新增分类不用改代码）
-const CATEGORY_ICONS = {
-  Git: '🌿',
-  MySQL: '🗄️',
-  PHP: '🐘',
-  Hyperf: '⚡',
-  网络: '📡',
-  设计模式: '🏛️',
-  算法: '📊',
-  Redis: '🚀',
-  Docker: '🐳',
-  Linux: '🖥️',
-  安全: '🛡️',
-  架构: '🏗️',
-  'Web 框架': '🧩'
-}
-const DEFAULT_ICON = '📄'
 const DETAILS_MAX = 56
 const DETAILS_MAX_NAMES = 3
 
@@ -146,7 +130,7 @@ export default {
     cards () {
       return this.categories.map(group => ({
         name: group.name,
-        icon: CATEGORY_ICONS[group.name] || DEFAULT_ICON,
+        icon: categoryIcon(group.name),
         count: group.docs.length,
         details: docDetails(group),
         updated: latestUpdated(group),
