@@ -99,7 +99,10 @@ const CATEGORY_ICONS = {
   算法: '📊',
   Redis: '🚀',
   Docker: '🐳',
-  Linux: '🖥️'
+  Linux: '🖥️',
+  安全: '🛡️',
+  架构: '🏗️',
+  'Web 框架': '🧩'
 }
 const DEFAULT_ICON = '📄'
 const DETAILS_MAX = 56
